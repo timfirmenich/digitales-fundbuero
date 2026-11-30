@@ -1,0 +1,44 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Fundbüro: Backend (8082)",
+      "command": "./scripts/start_server.sh",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "fundbuero",
+        "clear": true
+      }
+    },
+    {
+      "label": "Fundbüro: Frontend (3001)",
+      "command": "./scripts/start_client.sh",
+      "type": "shell",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "fundbuero",
+        "clear": true
+      }
+    },
+    {
+      "label": "Fundbüro: Backend und Frontend starten",
+      "dependsOn": [
+        "Fundbüro: Backend (8082)",
+        "Fundbüro: Frontend (3001)"
+      ],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    }
+  ]
+}

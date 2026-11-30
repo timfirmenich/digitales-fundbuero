@@ -1,0 +1,9 @@
+{
+  "dart.lineLength": 80,
+  "editor.formatOnSave": true,
+  "files.exclude": {
+    "**/.dart_tool": true,
+    "**/build": true
+  },
+  "dart.runPubGetOnPubspecChanges": "manual"
+}

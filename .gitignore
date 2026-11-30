@@ -1,0 +1,13 @@
+.DS_Store
+**/.dart_tool/
+**/build/
+**/.flutter-plugins-dependencies
+**/.idea/
+**/*.iml
+server/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+secret.json
+secrets.json

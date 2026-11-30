@@ -1,0 +1,1052 @@
+openapi: "3.0.3"
+info:
+  title: "Digitales Fundbüro"
+  version: "0.6.0"
+  description: "Lokaler Prototyp mit Anmeldung, Foto-Upload, Kontoverwaltung und privaten Besitzansprüchen. Admins und die einstellende Person können Ansprüche prüfen."
+servers:
+  -
+    url: "http://127.0.0.1:8082"
+security:
+  -
+    BearerAuth: []
+paths:
+  "/api/items/{id}/return":
+    "parameters":
+      -
+        "$ref": "#/components/parameters/Id"
+    "post":
+      "operationId": "confirmReturn"
+      "description": "Ersteller oder Admin bestätigt die tatsächliche Übergabe. Erfordert angenommenen Anspruch. Zeitpunkt wird vom Server gesetzt."
+      "responses":
+        "200":
+          "description": "Aktualisiertes Fundstück"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/FundItem"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+  "/api/claims/{id}/messages":
+    "parameters":
+      -
+        "$ref": "#/components/parameters/Id"
+    "get":
+      "operationId": "listMessages"
+      "description": "Nur Einsteller und bestätigter Besitzer. Chat erst nach Annahme. Nachrichten ab after, aufsteigend nach ID; maximal 100 pro Seite. Unbeteiligte Admins haben keinen Zugriff."
+      "responses":
+        "200":
+          "description": "Erfolgreich"
+          "content":
+            "application/json":
+              "schema":
+                "type": "array"
+                "maxItems": 100
+                "items":
+                  "$ref": "#/components/schemas/ChatMessage"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      "parameters":
+        -
+          "name": "after"
+          "in": "query"
+          "schema":
+            "type": "integer"
+            "minimum": 0
+            "default": 0
+    "post":
+      "operationId": "sendMessage"
+      "description": "Private Übergabenachricht senden. Absender und Zeitstempel werden vom Server gesetzt."
+      "responses":
+        "201":
+          "description": "Erfolgreich"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ChatMessage"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/SendChatMessage"
+  "/api/items/{id}/reset":
+    "parameters":
+      -
+        "$ref": "#/components/parameters/Id"
+    "post":
+      "operationId": "resetArchivedItem"
+      "description": "Vorübergehende Testfunktion nur für Admins. Löscht sämtliche Ansprüche und Chatnachrichten eines archivierten Fundstücks. Foto und Fundstück bleiben erhalten und werden wieder offen angezeigt. Offene Einträge liefern 409."
+      "responses":
+        "200":
+          "description": "Erfolgreich"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/FundItem"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+  /api/claims:
+    get:
+      operationId: listClaims
+      description: Private Übersicht. Gesendet zeigt eigene Ansprüche. Empfangen zeigt Ansprüche zu eigenen Fundstücken; Admins erhalten alle Anfragen.
+      parameters:
+        - name: view
+          in: query
+          schema:
+            type: string
+            enum: [sent, received]
+            default: sent
+      responses:
+        '200':
+          description: Sichtbare Ansprüche, neueste zuerst
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnershipClaim'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /api/items/{id}/claims:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      operationId: createClaim
+      description: Ein Anspruch pro Konto und Fundstück. Keine Ansprüche auf selbst eingestellte oder bereits vergebene Fundstücke. Antragsteller und Status werden vom Server gesetzt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateClaim'
+      responses:
+        '201':
+          description: Anspruch gespeichert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipClaim'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  /api/claims/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      operationId: reviewClaim
+      description: Nur Admins und die einstellende Person können offene Ansprüche einmalig annehmen oder ablehnen. Annahme lehnt andere offene Ansprüche zum Fundstück automatisch ab. Fremde oder unbekannte IDs liefern 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewClaim'
+      responses:
+        '200':
+          description: Bearbeiteter Anspruch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnershipClaim'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '413':
+          $ref: '#/components/responses/Error'
+        '415':
+          $ref: '#/components/responses/Error'
+        '500':
+          $ref: '#/components/responses/Error'
+  "/api/health":
+    get:
+      operationId: "health"
+      responses:
+        "200":
+          description: "Erfolgreich"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  status:
+                    type: "string"
+                    enum:
+                      - "ok"
+                required:
+                  - "status"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      security: []
+  "/api/auth/status":
+    get:
+      operationId: "authStatus"
+      responses:
+        "200":
+          description: "Erfolgreich"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  needsSetup:
+                    type: "boolean"
+                required:
+                  - "needsSetup"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      security: []
+  "/api/auth/setup":
+    post:
+      operationId: "setupAdmin"
+      responses:
+        "201":
+          description: "Einmalige Einrichtung des ersten Admin-Kontos, direkt angemeldet."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthSession"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "429":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/SetupAccount"
+  "/api/auth/login":
+    post:
+      operationId: "login"
+      responses:
+        "200":
+          description: "Erfolgreich"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthSession"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "429":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/Credentials"
+  "/api/auth/logout":
+    post:
+      operationId: "logout"
+      responses:
+        "204":
+          description: "Aktuelle Sitzung beendet"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+  "/api/auth/me":
+    get:
+      operationId: "currentUser"
+      responses:
+        "200":
+          description: "Erfolgreich"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UserAccount"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+  "/api/auth/password":
+    post:
+      operationId: "changePassword"
+      responses:
+        "200":
+          description: "Passwort geändert, alle bisherigen Sitzungen widerrufen; neue Sitzung zurückgegeben."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AuthSession"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "429":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ChangePassword"
+  "/api/admin/users":
+    get:
+      operationId: "listUsers"
+      responses:
+        "200":
+          description: "Alle Konten; nur für Admins."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/UserAccount"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+    post:
+      operationId: "createUser"
+      responses:
+        "201":
+          description: "Konto angelegt; nur für Admins."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UserAccount"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/CreateAccount"
+  "/api/admin/users/{id}":
+    parameters:
+      -
+        "$ref": "#/components/parameters/Id"
+    patch:
+      operationId: "updateUser"
+      responses:
+        "200":
+          description: "Nur Admins: Name, Rolle, Status oder Passwort ändern. Änderungen an Rolle, Sperre und Passwort widerrufen Sitzungen. Eigenes Admin-Konto darf hier weder gesperrt, herabgestuft noch mit neuem Passwort versehen werden."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/UserAccount"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/UpdateAccount"
+  "/api/items":
+    get:
+      operationId: "listItems"
+      description: "Offene Fundstücke oder das Admin-Archiv. Angenommene Ansprüche archivieren Einträge automatisch."
+      parameters:
+        - name: view
+          in: query
+          schema:
+            type: string
+            enum: [open, archive, mine]
+            default: open
+          description: "archive erfordert Admin-Rechte."
+      responses:
+        "200":
+          description: "Fundstücke der gewählten Übersicht, neueste zuerst. Fotos werden separat geladen."
+          content:
+            "application/json":
+              schema:
+                type: "array"
+                items:
+                  "$ref": "#/components/schemas/FundItem"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+    post:
+      operationId: "createItem"
+      responses:
+        "201":
+          description: "Fundstück und Foto gespeichert; Ersteller aus der Sitzung übernommen."
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/FundItem"
+          headers:
+            Location:
+              description: "Relativer Pfad zum Fundstück"
+              schema:
+                type: "string"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "429":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/NewFundItem"
+  "/api/items/{id}":
+    "patch":
+      "operationId": "updateItem"
+      "description": "Ersteller und Admins bearbeiten offene Einträge. Ohne photoBase64 bleibt das vorhandene Foto erhalten. Der Ersteller kann nicht über die Anfrage geändert werden."
+      "responses":
+        "200":
+          "description": "Aktualisiertes Fundstück"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/FundItem"
+        "400":
+          "$ref": "#/components/responses/Error"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "409":
+          "$ref": "#/components/responses/Error"
+        "413":
+          "$ref": "#/components/responses/Error"
+        "415":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/UpdateFundItem"
+    delete:
+      operationId: "deleteItem"
+      description: "Ersteller und Admins können Fundstücke einschließlich Foto und zugehöriger Vorgänge dauerhaft löschen."
+      responses:
+        "204":
+          description: "Fundstück, Foto und zugehörige Ansprüche gelöscht"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+    parameters:
+      -
+        "$ref": "#/components/parameters/Id"
+    get:
+      operationId: "getItem"
+      description: "Archivierte Fundstücke sind für Admins und ihre Ersteller zugänglich. Die allgemeine Archivübersicht bleibt Admins vorbehalten."
+      responses:
+        "200":
+          description: "Erfolgreich"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/FundItem"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+  "/api/items/{id}/photo":
+    parameters:
+      -
+        "$ref": "#/components/parameters/Id"
+    get:
+      operationId: "getItemPhoto"
+      description: "Fotos archivierter Fundstücke sind für Admins und ihre Ersteller zugänglich."
+      responses:
+        "200":
+          description: "Normalisiertes JPEG, längste Seite maximal 1600 Pixel. Auch Fotos erfordern ein Bearer-Token."
+          content:
+            "image/jpeg":
+              schema:
+                type: "string"
+                format: "binary"
+        "401":
+          "$ref": "#/components/responses/Error"
+        "403":
+          "$ref": "#/components/responses/Error"
+        "404":
+          "$ref": "#/components/responses/Error"
+        "500":
+          "$ref": "#/components/responses/Error"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: "http"
+      scheme: "bearer"
+      description: "Zufälliges Sitzungstoken aus Setup oder Login; kein JWT."
+  parameters:
+    Id:
+      name: "id"
+      in: "path"
+      required: true
+      schema:
+        type: "integer"
+        minimum: 1
+  schemas:
+    "UpdateFundItem":
+      "type": "object"
+      "required":
+        - "title"
+        - "description"
+        - "location"
+        - "foundOn"
+        - "category"
+      "properties":
+        "title":
+          "type": "string"
+          "minLength": 1
+          "maxLength": 80
+        "description":
+          "type": "string"
+          "minLength": 1
+          "maxLength": 2000
+        "location":
+          "type": "string"
+          "minLength": 1
+          "maxLength": 120
+        "foundOn":
+          "type": "string"
+          "format": "date"
+        "category":
+          "type": "string"
+          "enum":
+            - "clothing"
+            - "equipment"
+            - "other"
+        "photoBase64":
+          "type": "string"
+          "format": "byte"
+          "description": "Optionales Ersatzfoto; JPEG/PNG bis 3 MiB und 20 Megapixel."
+    "SendChatMessage":
+      "type": "object"
+      "required":
+        - "text"
+      "properties":
+        "text":
+          "type": "string"
+          "minLength": 1
+          "maxLength": 2000
+    "ChatMessage":
+      "type": "object"
+      "required":
+        - "id"
+        - "claimId"
+        - "senderId"
+        - "senderName"
+        - "text"
+        - "createdAt"
+      "properties":
+        "id":
+          "type": "integer"
+          "minimum": 1
+        "claimId":
+          "type": "integer"
+          "minimum": 1
+        "senderId":
+          "type": "integer"
+          "minimum": 1
+        "senderName":
+          "type": "string"
+        "text":
+          "type": "string"
+        "createdAt":
+          "type": "string"
+          "format": "date-time"
+    CreateClaim:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 10
+          maxLength: 2000
+          description: Private Erkennungsmerkmale, nur für Antragsteller, einstellende Person und Admins sichtbar.
+    ReviewClaim:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted, rejected]
+        reply:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Optionale Antwort, etwa Abholhinweise.
+    OwnershipClaim:
+      type: object
+      required: [id, itemId, itemTitle, claimantId, claimantName, message, status, createdAt, canReview, reply, reviewedAt, reviewerName]
+      properties:
+        "returnedAt":
+          "type": "string"
+          "format": "date-time"
+          "nullable": true
+          "description": "Zeitpunkt der bestätigten tatsächlichen Übergabe."
+        "canConfirmReturn":
+          "type": "boolean"
+          "description": "Aktuelles Konto darf eine noch nicht bestätigte Übergabe bestätigen."
+        creatorId:
+          type: integer
+          nullable: true
+        creatorName:
+          type: string
+          nullable: true
+        canChat:
+          type: boolean
+          description: Anspruch angenommen und aktuelles Konto ist die einstellende oder bestätigte besitzende Person.
+        id:
+          type: integer
+          minimum: 1
+        itemId:
+          type: integer
+          minimum: 1
+        itemTitle:
+          type: string
+        claimantId:
+          type: integer
+          minimum: 1
+        claimantName:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, rejected]
+        createdAt:
+          type: string
+          format: date-time
+        canReview:
+          type: boolean
+          description: Aktuelles Konto ist Admin oder hat das Fundstück eingestellt. Nur offene Ansprüche können bearbeitet werden.
+        reply:
+          type: string
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewerName:
+          type: string
+          nullable: true
+    Credentials:
+      type: "object"
+      properties:
+        username:
+          type: "string"
+          minLength: 3
+          maxLength: 40
+          pattern: "^[a-zA-Z0-9._-]{3,40}$"
+          description: "Wird kleingeschrieben gespeichert; muss eindeutig sein."
+        password:
+          type: "string"
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+      required:
+        - "username"
+        - "password"
+    SetupAccount:
+      type: "object"
+      properties:
+        username:
+          type: "string"
+          minLength: 3
+          maxLength: 40
+          pattern: "^[a-zA-Z0-9._-]{3,40}$"
+          description: "Wird kleingeschrieben gespeichert; muss eindeutig sein."
+        displayName:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        password:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+      required:
+        - "username"
+        - "displayName"
+        - "password"
+    CreateAccount:
+      type: "object"
+      properties:
+        username:
+          type: "string"
+          minLength: 3
+          maxLength: 40
+          pattern: "^[a-zA-Z0-9._-]{3,40}$"
+          description: "Wird kleingeschrieben gespeichert; muss eindeutig sein."
+        displayName:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        password:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+        role:
+          type: "string"
+          enum:
+            - "member"
+            - "admin"
+          default: "member"
+      required:
+        - "username"
+        - "displayName"
+        - "password"
+    UpdateAccount:
+      type: "object"
+      properties:
+        displayName:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        role:
+          type: "string"
+          enum:
+            - "member"
+            - "admin"
+        isActive:
+          type: "boolean"
+        password:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    ChangePassword:
+      type: "object"
+      properties:
+        currentPassword:
+          type: "string"
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+        newPassword:
+          type: "string"
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+      required:
+        - "currentPassword"
+        - "newPassword"
+    UserAccount:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          minimum: 1
+        username:
+          type: "string"
+          minLength: 3
+          maxLength: 40
+          pattern: "^[a-zA-Z0-9._-]{3,40}$"
+          description: "Wird kleingeschrieben gespeichert; muss eindeutig sein."
+        displayName:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        role:
+          type: "string"
+          enum:
+            - "member"
+            - "admin"
+        isActive:
+          type: "boolean"
+      required:
+        - "id"
+        - "username"
+        - "displayName"
+        - "role"
+        - "isActive"
+    AuthSession:
+      type: "object"
+      properties:
+        token:
+          type: "string"
+          description: "Zufälliges Bearer-Token; im Client nur im Arbeitsspeicher."
+        user:
+          "$ref": "#/components/schemas/UserAccount"
+        expiresAt:
+          type: "string"
+          format: "date-time"
+          description: "Sitzungen gelten maximal zwölf Stunden."
+      required:
+        - "token"
+        - "user"
+        - "expiresAt"
+    NewFundItem:
+      type: "object"
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+        location:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        foundOn:
+          type: "string"
+          format: "date"
+          description: "Funddatum im Format YYYY-MM-DD, spätestens heute."
+        category:
+          type: "string"
+          enum:
+            - "clothing"
+            - "equipment"
+            - "other"
+        photoBase64:
+          type: "string"
+          format: "byte"
+          description: "Pflichtfoto: JPEG oder PNG, maximal 3 MiB und 20 Megapixel vor Normalisierung."
+      required:
+        - "title"
+        - "description"
+        - "location"
+        - "foundOn"
+        - "category"
+        - "photoBase64"
+    FundItem:
+      type: "object"
+      properties:
+        "returnedAt":
+          "type": "string"
+          "format": "date-time"
+          "nullable": true
+          "description": "Zeitpunkt der bestätigten tatsächlichen Übergabe."
+        isAssigned:
+          type: boolean
+          description: Ein Besitzanspruch wurde angenommen; die Übergabe ist noch abzustimmen.
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+        location:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        foundOn:
+          type: "string"
+          format: "date"
+          description: "Funddatum im Format YYYY-MM-DD, spätestens heute."
+        category:
+          type: "string"
+          enum:
+            - "clothing"
+            - "equipment"
+            - "other"
+        id:
+          type: "integer"
+          minimum: 1
+        hasPhoto:
+          type: "boolean"
+        createdBy:
+          type: "integer"
+          minimum: 1
+          nullable: true
+        ownerName:
+          type: string
+          nullable: true
+          description: Name der Person, deren Besitzanspruch angenommen wurde; bei offenen Einträgen null.
+        creatorName:
+          type: "string"
+          nullable: true
+      required:
+        - isAssigned
+        - "title"
+        - "description"
+        - "location"
+        - "foundOn"
+        - "category"
+        - "id"
+        - "hasPhoto"
+        - "createdBy"
+        - "creatorName"
+    Error:
+      type: "object"
+      properties:
+        error:
+          type: "string"
+      required:
+        - "error"
+  responses:
+    Error:
+      description: "Fehler mit verständlicher Nachricht. 401: Anmeldung nötig; 403: fehlende Admin-Rechte oder Browser-Ursprung; 409: Konflikt; 413: Größenlimit; 429: zu viele Anfragen."
+      content:
+        "application/json":
+          schema:
+            "$ref": "#/components/schemas/Error"

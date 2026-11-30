@@ -1,0 +1,19 @@
+name: fundbuero_server
+description: Dart HTTP API für das digitale Fundbüro.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+dependencies:
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
+  fundbuero_shared:
+    path: ../shared
+  image: ^4.12.0
+  shelf: ^1.4.2
+  shelf_router: ^1.1.4
+  sqlite3: ^3.0.0
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
+  http: ^1.4.0
